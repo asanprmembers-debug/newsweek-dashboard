@@ -1753,6 +1753,167 @@
             }
         }
 
+
+        /* === 상세 화면 우측 여백 목차 (박스 없는 여백 통합형) === */
+        #detailTocNav {
+            position: fixed;
+            top: 136px;
+            right: max(18px, calc((100vw - 1400px) / 2 - 214px));
+            width: 192px;
+            max-height: calc(100vh - 220px);
+            overflow-y: auto;
+            background: transparent;
+            border: none;
+            border-radius: 0;
+            padding: 4px 0;
+            box-shadow: none;
+            z-index: 9980;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateX(10px);
+            transition: opacity 0.24s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.24s ease;
+        }
+        #detailTocNav.visible {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(0);
+        }
+        .detail-toc-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 2px 8px 12px;
+            margin-bottom: 4px;
+            border-bottom: none;
+        }
+        .detail-toc-title {
+            font-size: 0.74rem;
+            font-weight: 800;
+            color: #94a3b8;
+            letter-spacing: 0.06em;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .detail-toc-collapse-btn {
+            background: transparent;
+            border: none;
+            color: #94a3b8;
+            font-size: 0.8rem;
+            font-weight: 700;
+            line-height: 1;
+            cursor: pointer;
+            padding: 2px 5px;
+            border-radius: 4px;
+            opacity: 0.65;
+            transition: opacity 0.15s ease, color 0.15s ease;
+        }
+        .detail-toc-collapse-btn:hover {
+            opacity: 1;
+            color: #334155;
+        }
+        .detail-toc-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            border-left: 1.5px solid #cbd5e1;
+        }
+        .detail-toc-item {
+            margin: 0;
+            padding: 0;
+        }
+        .detail-toc-link {
+            width: 100%;
+            text-align: left;
+            background: transparent;
+            border: none;
+            border-left: 2.5px solid transparent;
+            margin-left: -1.5px;
+            border-radius: 0;
+            padding: 6px 6px 6px 12px;
+            font-family: inherit;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: #64748b;
+            line-height: 1.4;
+            word-break: keep-all;
+            cursor: pointer;
+            transition: color 0.16s ease, border-color 0.16s ease;
+            display: block;
+        }
+        .detail-toc-link:hover {
+            background: transparent;
+            color: #0f172a;
+            border-left-color: #94a3b8;
+        }
+        .detail-toc-link.active {
+            background: transparent;
+            color: #2563eb;
+            font-weight: 800;
+            border-left-color: #2563eb;
+        }
+        #detailTocMiniBtn {
+            position: fixed;
+            top: 136px;
+            right: 20px;
+            z-index: 9980;
+            background: transparent;
+            color: #64748b;
+            border: none;
+            border-radius: 0;
+            padding: 6px 4px;
+            font-family: inherit;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            box-shadow: none;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateX(10px);
+            transition: all 0.22s ease;
+        }
+        #detailTocMiniBtn.visible {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(0);
+        }
+        #detailTocMiniBtn:hover {
+            color: #2563eb;
+        }
+        @media (max-width: 768px) {
+            #detailTocNav {
+                top: auto;
+                bottom: 72px;
+                right: 16px;
+                width: 184px;
+                max-height: 50vh;
+                background: rgba(248, 250, 252, 0.94);
+                backdrop-filter: blur(8px);
+                -webkit-backdrop-filter: blur(8px);
+                padding: 10px 8px;
+                border-radius: 10px;
+            }
+            #detailTocMiniBtn {
+                top: auto;
+                bottom: 72px;
+                right: 16px;
+                background: rgba(248, 250, 252, 0.94);
+                padding: 6px 10px;
+                border-radius: 999px;
+            }
+        }
+        @media print {
+            #detailTocNav,
+            #detailTocMiniBtn {
+                display: none !important;
+            }
+        }
 </style>
 </head>
 <body>
@@ -4855,6 +5016,9 @@
         });
 
         document.getElementById('posterTable').innerHTML = postHtml + `</tbody></table></div>`;
+        requestAnimationFrame(() => {
+            if (typeof buildDetailToc === 'function') buildDetailToc();
+        });
     }
 
     let isRankTableMode = false;
@@ -5157,6 +5321,7 @@
     function hidePage() {
         document.getElementById('detailPage').style.display = 'none';
         document.getElementById('dashboardSection').style.display = 'block';
+        if (typeof hideDetailToc === 'function') hideDetailToc();
         requestAnimationFrame(updateTimelineLine);
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -7897,5 +8062,157 @@
     window.addEventListener('afterprint', cleanupPrintMode);
 
 </script>
+
+<!-- 상세 화면 우측 여백 플로팅 목차 -->
+<nav id="detailTocNav" aria-label="페이지 목차">
+    <div class="detail-toc-header">
+        <span class="detail-toc-title">목차</span>
+        <button type="button" class="detail-toc-collapse-btn" onclick="toggleDetailTocCollapsed(true)" title="목차 접기" aria-label="목차 접기">✕</button>
+    </div>
+    <ul id="detailTocList" class="detail-toc-list"></ul>
+</nav>
+<button id="detailTocMiniBtn" type="button" onclick="toggleDetailTocCollapsed(false)" title="목차 펼치기">≡ 목차</button>
+
+<script>
+    let _detailTocTargets = [];
+    let _detailTocCollapsed = false;
+
+    function isElementActuallyVisible(el) {
+        if (!el) return false;
+        let curr = el;
+        while (curr && curr !== document.body) {
+            const style = window.getComputedStyle(curr);
+            if (style.display === 'none' || style.visibility === 'hidden') return false;
+            curr = curr.parentElement;
+        }
+        return el.offsetParent !== null;
+    }
+
+    function buildDetailToc() {
+        const detailPage = document.getElementById('detailPage');
+        const tocList = document.getElementById('detailTocList');
+        if (!detailPage || !tocList || window.getComputedStyle(detailPage).display === 'none') {
+            hideDetailToc();
+            return;
+        }
+
+        if (window.innerWidth <= 900) {
+            _detailTocCollapsed = true;
+        } else {
+            _detailTocCollapsed = false;
+        }
+
+        const headings = Array.from(detailPage.querySelectorAll('h4')).filter(h => {
+            if (!isElementActuallyVisible(h)) return false;
+            return (h.innerText || '').trim().length > 0;
+        });
+
+        _detailTocTargets = headings;
+        tocList.innerHTML = '';
+
+        headings.forEach((h, i) => {
+            const li = document.createElement('li');
+            li.className = 'detail-toc-item';
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'detail-toc-link';
+            btn.textContent = h.innerText.trim();
+            btn.dataset.tocIndex = String(i);
+            btn.addEventListener('click', () => scrollToTocTarget(i));
+
+            li.appendChild(btn);
+            tocList.appendChild(li);
+        });
+
+        updateDetailTocState();
+    }
+
+    function scrollToTocTarget(index) {
+        const target = _detailTocTargets[index];
+        if (!target) return;
+        const rect = target.getBoundingClientRect();
+        const targetTop = rect.top + window.scrollY - 28;
+        window.scrollTo({
+            top: Math.max(0, targetTop),
+            behavior: 'smooth'
+        });
+        setActiveTocIndex(index);
+    }
+
+    function setActiveTocIndex(activeIdx) {
+        const links = document.querySelectorAll('#detailTocList .detail-toc-link');
+        links.forEach((link, idx) => {
+            if (idx === activeIdx) {
+                link.classList.add('active');
+            } else {
+                link.classList.remove('active');
+            }
+        });
+    }
+
+    function toggleDetailTocCollapsed(collapse) {
+        _detailTocCollapsed = collapse;
+        updateDetailTocState();
+    }
+
+    function hideDetailToc() {
+        const nav = document.getElementById('detailTocNav');
+        const mini = document.getElementById('detailTocMiniBtn');
+        if (nav) nav.classList.remove('visible');
+        if (mini) mini.classList.remove('visible');
+    }
+
+    function updateDetailTocState() {
+        const detailPage = document.getElementById('detailPage');
+        const nav = document.getElementById('detailTocNav');
+        const mini = document.getElementById('detailTocMiniBtn');
+        if (!detailPage || !nav || !mini) return;
+
+        const isDetailOpen = window.getComputedStyle(detailPage).display !== 'none';
+        if (!isDetailOpen || _detailTocTargets.length === 0) {
+            hideDetailToc();
+            return;
+        }
+
+        const isWideMargin = window.innerWidth >= 1820;
+        const shouldShow = isWideMargin || window.scrollY > 80;
+
+        if (!shouldShow) {
+            hideDetailToc();
+            return;
+        }
+
+        if (_detailTocCollapsed) {
+            nav.classList.remove('visible');
+            mini.classList.add('visible');
+        } else {
+            mini.classList.remove('visible');
+            nav.classList.add('visible');
+        }
+
+        let activeIdx = 0;
+        const offsetThreshold = 130;
+        const atBottom = (window.innerHeight + window.scrollY) >= (document.documentElement.scrollHeight - 24);
+
+        if (atBottom) {
+            activeIdx = _detailTocTargets.length - 1;
+        } else {
+            for (let i = 0; i < _detailTocTargets.length; i++) {
+                const rect = _detailTocTargets[i].getBoundingClientRect();
+                if (rect.top <= offsetThreshold) {
+                    activeIdx = i;
+                } else {
+                    break;
+                }
+            }
+        }
+        setActiveTocIndex(activeIdx);
+    }
+
+    window.addEventListener('scroll', updateDetailTocState, { passive: true });
+    window.addEventListener('resize', updateDetailTocState);
+</script>
+
 </body>
 </html>
